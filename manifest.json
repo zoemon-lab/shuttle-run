@@ -1,0 +1,27 @@
+{
+  "name": "シャトルラン｜20mシャトルランの合図と記録",
+  "short_name": "シャトルラン",
+  "description": "新体力テストと同じ速度の段階（レベル1＝時速8.0km、1分ごとに0.5kmずつ速く、最大247回）で合図音を鳴らし、回数・レベル・つぎの合図までの時間を大きく表示。回数の読み上げ（音声）、レベルが変わるときの合図、スタート前のカウントダウ",
+  "id": "/shuttle-run/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0891b2",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
