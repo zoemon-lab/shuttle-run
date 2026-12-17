@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'none'; form-action 'none'">
+<title>シャトルラン｜20mシャトルランの合図音（レベルごとに速くなる）と折り返し回数を、正確なタイミングで。走っている子を名簿でタップして記録、2回続けて遅れたら自動で終了、得点もすぐ出る</title>
+<meta name="description" content="新体力テストと同じ速度の段階（レベル1＝時速8.0km、1分ごとに0.5kmずつ速く、最大247回）で合図音を鳴らし、回数・レベル・つぎの合図までの時間を大きく表示。回数の読み上げ（音声）、レベルが変わるときの合図、スタート前のカウントダウン。記録は名簿のボタンをタップ：1回目の遅れで黄色、つづけてもう一度で終了（記録は自動で「その直前の回数」）、やめた子は✕。終わったら記録一覧・得点（中高・小学生、男女）・推定の最大酸素摂取量（参考）・前回との比較、CSV・印刷。練習用に、途中のレベルから・決まった速さでくり返す・15m/10mコースも。">
+<meta name="theme-color" content="#0891b2">
+<meta property="og:title" content="シャトルラン｜20mシャトルランの合図音（レベルごとに速くなる）と折り返し回数を、正確なタイミングで。走っている子を名簿でタップして記録、2回続けて遅れたら自動で終了、得点もすぐ出る">
+<meta property="og:type" content="website">
+<meta property="og:description" content="新体力テストと同じ速度の段階（レベル1＝時速8.0km、1分ごとに0.5kmずつ速く、最大247回）で合図音を鳴らし、回数・レベル・つぎの合図までの時間を大きく表示。回数の読み上げ（音声）、レベルが変わるときの合図、スタート前のカウントダウン。記録は名簿のボタンをタップ：1回目の遅れで黄色、つづけてもう一度で終了（記録は自動で「その直前の回数」）、やめた子は✕。終わったら記録一覧・得点（中高・小学生、男女）・推定の最大酸素摂取量（参考）・前回との比較、CSV・印刷。練習用に、途中のレベルから・決まった速さでくり返す・15m/10mコースも。">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="シャトルラン">
+<style id="pagecss">@page{size:A4 portrait;margin:10mm}</style>
+<style>
+:root{--a:#0891b2}
+:root{
+  --bg:#f4f6f8; --card:#fff; --text:#1f2a30; --muted:#67757d; --line:#e0e6ea; --line2:#bccad2;
+  --a3:color-mix(in srgb,var(--a) 13%,#fff); --a2:color-mix(in srgb,var(--a) 78%,#000);
+  --r:#e0453a; --b:#2f6fd6; --o:#f08a24; --g:#22a06b;
+  --shadow:0 6px 24px rgba(20,40,60,.08); --rad:18px;
+  --font:ui-rounded,"Hiragino Maru Gothic ProN","Hiragino Sans","Zen Maru Gothic","Yu Gothic UI","Meiryo",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1417;--card:#181f23;--text:#e5ecef;--muted:#98a6ad;--line:#2a3439;--line2:#45535a;
+    --a3:color-mix(in srgb,var(--a) 22%,#181f23);--a2:color-mix(in srgb,var(--a) 60%,#fff);--shadow:0 6px 24px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hide{display:none!important}
+.wrap{max-width:1200px;margin:0 auto;padding:10px 14px calc(60px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;gap:10px;padding:6px 2px 10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:21px;cursor:pointer}
+.logo .ic{width:40px;height:40px;border-radius:12px;background:var(--a);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:900;flex:none;font-family:"Hiragino Sans",sans-serif}
+.logo small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+nav.tabs{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto;padding-bottom:2px}
+nav.tabs button{flex:none;padding:9px 15px;border-radius:999px;font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--muted)}
+nav.tabs button.on{background:var(--a);border-color:var(--a);color:#fff}
+.card{background:var(--card);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px 18px;margin:0 0 14px;border:1px solid var(--line)}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.card h2 .sub{font-size:12.5px;color:var(--muted);font-weight:700}
+.card h2 .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.card h3{font-size:15px;margin:14px 0 6px}
+.muted{color:var(--muted)}.small{font-size:13px}.b{font-weight:800}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lbl{font-weight:800;font-size:13.5px;margin:14px 0 6px}
+.lbl:first-child{margin-top:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:999px;font-weight:800;background:var(--a3);color:var(--a2);white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.main{background:var(--a);color:#fff;box-shadow:0 8px 20px color-mix(in srgb,var(--a) 30%,transparent)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--text)}
+.btn.sm{padding:6px 12px;font-size:13.5px}
+.btn.warn{background:var(--r);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:800;border:2px solid var(--line);white-space:nowrap}
+.chip.on{background:var(--a);border-color:var(--a);color:#fff}
+.chip.sm{padding:3px 9px;font-size:12.5px}
+.seg{display:inline-flex;background:var(--bg);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap;border:1px solid var(--line)}
+.seg button{padding:6px 11px;border-radius:9px;font-weight:800;font-size:13.5px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--a2);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.inp{border:2px solid var(--line);border-radius:11px;padding:7px 10px;background:var(--card);min-width:0}
+.inp:focus{outline:none;border-color:var(--a)}
+.w100{width:100%}.w4{width:4.5em}.w6{width:6.5em}.w9{width:9.5em}.w12{width:13em}.w16{width:17em}
+input[type=date].inp{width:10.2em;padding:6px 6px}
+input[type=time].inp{width:7em;padding:6px 6px}
+textarea.inp{width:100%;min-height:110px;resize:vertical;line-height:1.6}
+.fld{display:block;margin:0 0 10px}
+.fld>span{display:block;font-weight:800;font-size:13px;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.ck{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.ck input{width:18px;height:18px;accent-color:var(--a)}
+.xbtn{width:30px;height:30px;border-radius:50%;color:var(--muted);font-weight:900;flex:none}
+.xbtn:hover{background:#ffe3e7;color:var(--r)}
+.note{background:var(--a3);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;margin:0 0 12px}
+.warnbox{background:#fff3e0;color:#8a4b00;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;margin:0 0 12px}
+@media (prefers-color-scheme:dark){.warnbox{background:#3a2a12;color:#ffcf8a}}
+.badge{display:inline-block;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.badge.on{background:var(--a3);color:var(--a2);border-color:transparent}
+.tblw{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table.t{border-collapse:collapse;width:100%;background:var(--card)}
+.t th,.t td{border:1px solid var(--line);padding:5px 8px;font-size:14px;vertical-align:middle}
+.t th{background:var(--bg);font-size:13px;text-align:left}
+.t td.n,.t th.n{text-align:center}
+.t input.inp{padding:4px 6px;border-radius:8px}
+.empty{padding:28px 10px;text-align:center;color:var(--muted);font-weight:700}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 14px}
+.stat>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:24px;line-height:1.2}
+.stat span{font-size:12.5px;color:var(--muted);font-weight:800}
+footer{margin-top:20px;text-align:center}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,20,30,.45)}
+.dlg-h{padding:14px 18px;font-weight:900;font-size:17px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.dlg-b{padding:14px 18px;max-height:70vh;overflow:auto}
+.dlg-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:#1f2a30;color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;transition:transform .25s;z-index:99;display:flex;gap:10px;align-items:center;max-width:92vw}
+#toast.on{transform:translate(-50%,0)}
+#toast button{color:#9ee7ff;font-weight:900}
+#print{display:none}
+@media print{
+  body{background:#fff}
+  .wrap,dialog,#toast{display:none!important}
+  #print{display:block;color:#000;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif}
+}
+@media (max-width:560px){.card{padding:14px 12px}.logo{font-size:19px}}
+
+/* ===== このアプリ ===== */
+.big{font-size:96px;font-weight:900;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.lv{font-size:28px;font-weight:900;text-align:center}
+.ring{width:220px;height:220px;margin:0 auto;position:relative}
+.ring svg{width:100%;height:100%}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.runners{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.rn{position:relative;border:2px solid var(--line);border-radius:12px;background:#fff;padding:10px 6px;text-align:center;cursor:pointer;user-select:none;font-weight:800;min-height:62px}
+.rn .no{font-size:22px}.rn .nm{font-size:12px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rn.warn{background:#fef08a;border-color:#ca8a04}
+.rn.out{background:#e2e8f0;color:#64748b;border-style:dashed}
+.rn.out .rec{font-size:20px;color:#0f172a}
+.rn .x{position:absolute;top:2px;right:2px;font-size:11px;padding:2px 6px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.full{position:fixed;inset:0;z-index:40;background:#0b1220;color:#fff;overflow:auto;padding:14px}
+.full .card{background:#111a2e;color:#fff;border-color:#1e293b}
+.full .rn{background:#1e293b;color:#fff;border-color:#334155}.full .rn .nm{color:#94a3b8}
+.full .rn.warn{background:#a16207;border-color:#facc15}.full .rn.out{background:#0f172a;color:#64748b}.full .rn.out .rec{color:#e2e8f0}
+table.res{width:100%;border-collapse:collapse}table.res td,table.res th{border-bottom:1px solid var(--line);padding:5px;text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" id="logo"><div class="ic">⇆</div><div>シャトルラン<small>20mシャトルランの合図と記録</small></div></div>
+    <div class="hdr-r" id="hdrR"></div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="main"></main>
+  <footer class="small muted">データはこの端末（ブラウザ）の中だけに保存され、どこにも送信されません。ときどき「バックアップ」から書き出しを。</footer>
+</div>
+<div id="print"></div>
+<dialog id="dlg"></dialog>
+<div id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide"></button></div>
+<script>
+'use strict';
+/* ===== 共通の道具（_app-shell/base.js から入れたもの） ===== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const pad2=n=>String(n).padStart(2,'0');
+const WD='日月火水木金土';
+const ymd=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const jpD=s=>{if(!s)return '';const d=parseD(s);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
+let toastT;
+function toast(msg,btn,fn){const t=$('#toast');$('#toastMsg').textContent=msg;const b=$('#toastBtn');
+  if(btn){b.textContent=btn;b.classList.remove('hide');b.onclick=()=>{t.classList.remove('on');fn&&fn()}}else b.classList.add('hide');
+  t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),btn?6000:2200)}
+function download(name,text,type='application/json'){const blob=text instanceof Blob?text:new Blob([text],{type:type+';charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function csvCell(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function downloadCSV(name,rows){download(name,'﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv')}
+function pickFile(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept||'';
+  i.onchange=()=>{const f=i.files[0];if(!f)return res(null);const r=new FileReader();r.onload=()=>res({name:f.name,text:r.result});r.readAsText(f)};i.click()})}
+/* ダイアログ：html を出して、ボタンの data-v を返す */
+function dialogOpen(title,body,buttons=[['閉じる','ghost','close']],onOpen){
+  return new Promise(res=>{const d=$('#dlg');
+    d.innerHTML=`<div class="dlg-h">${title}</div><div class="dlg-b">${body}</div><div class="dlg-f">${buttons.map(([t,c,v])=>`<button class="btn ${c}" data-v="${v}">${t}</button>`).join('')}</div>`;
+    d.onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.parentElement.classList.contains('dlg-f')){const bi=[...b.parentElement.children].indexOf(b);const v=buttons[bi]&&buttons[bi][2]!==undefined?buttons[bi][2]:b.dataset.v;const data={};$$('[name]',d).forEach(el=>data[el.name]=el.type==='checkbox'?el.checked:el.value);d.close();res({v,data})}};
+    d.oncancel=()=>res({v:'close',data:{}});
+    d.showModal();onOpen&&onOpen(d)})}
+async function confirmBox(msg,ok='OK',cls='main'){const r=await dialogOpen('確認',`<div style="white-space:pre-wrap;font-weight:700">${esc(msg)}</div>`,[['やめる','ghost','no'],[ok,cls,'yes']]);return r.v==='yes'}
+/* 印刷：#print に html を入れて印刷 */
+function printHTML(html,page='A4 portrait',margin='10mm'){
+  $('#print').innerHTML=html;let st=$('#pagecss');if(!st){st=document.createElement('style');st.id='pagecss';document.head.appendChild(st)}
+  st.textContent=`@page{size:${page};margin:${margin}}`;setTimeout(()=>window.print(),80)}
+/* 名簿の貼り付けを1行1人に（番号・タブ・カンマ区切りでもOK） */
+function parseRoster(text){return String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map((l,i)=>{
+  const cells=l.split(/\t|,|，/).map(s=>s.trim()).filter(Boolean);let no='',name=cells[0]||'';
+  if(cells.length>=2&&/^\d+$/.test(cells[0])){no=cells[0];name=cells[1]}else{const m=l.match(/^(\d+)[\s.．、:：]+(.+)$/);if(m){no=m[1];name=m[2].trim()}}
+  return {no:no||String(i+1),name}}).filter(r=>r.name)}
+function registerSW(){if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* ===== このアプリ ===== */
+const KEY='shuttle-run.v1';
+// レベルごとの折り返し回数（20mシャトルラン：レベル1＝8.0km/h、+0.5km/hずつ、合計247回）
+const LAPS=[7,8,8,9,9,10,10,11,11,11,12,12,13,13,13,14,14,15,15,16,16];
+const speedOf=L=>8+0.5*(L-1);
+// 得点表（新体力テスト）：その点の下限回数、10点→1点
+const PT={
+ jhM:[125,113,102,90,76,63,51,37,26,0],jhF:[88,76,64,54,44,35,27,21,15,0],
+ elM:[80,69,57,45,33,23,15,10,8,0],elF:[64,54,44,35,26,19,14,10,8,0]};
+const PTN={jhM:'中学・高校 男子',jhF:'中学・高校 女子',elM:'小学生 男子',elF:'小学生 女子'};
+function pointOf(n,t){const a=PT[t];if(!a)return null;for(let i=0;i<10;i++)if(n>=a[i])return 10-i;return 1}
+function defaults(){return {v:1,tab:'run',roster:[],group:'',dist:20,startL:1,endL:21,mode:'test',fixL:5,fixMin:5,voice:true,beep:true,table:'jhM',history:[]}}
+let S=defaults();try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S={...defaults(),...j}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// ===== 予定表（合図の時刻） =====
+function schedule(){const ev=[];let t=0,c=0;if(S.mode==='fix'){const lt=S.dist*3.6/speedOf(S.fixL);const n=Math.max(1,Math.floor(S.fixMin*60/lt));for(let k=0;k<n;k++){t+=lt;c++;ev.push({t,c,L:S.fixL,lapT:lt,first:false})}return ev}
+ for(let L=1;L<=21;L++){const lt=S.dist*3.6/speedOf(L);for(let k=0;k<LAPS[L-1];k++){c++;if(L<S.startL)continue;if(L>S.endL)break;t+=lt;ev.push({t,c,L,lapT:lt,first:k===0})}}return ev}
+// ===== 音 =====
+let AC=null;function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,t,d,v=.35,type='square'){const c=ac();const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.setValueAtTime(v,t+d-.03);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.01)}
+function lapBeep(t){tone(1046,t,.22,.28)}
+function levelBeep(t){[523,659,784,1046].forEach((f,i)=>tone(f,t+i*.13,.12,.25,'triangle'))}
+function say(txt){if(!S.voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='ja-JP';u.rate=1.25;speechSynthesis.speak(u)}catch(e){}}
+// ===== 進行 =====
+let R=null,WL=null;// {ev,t0,idx,runners:{id:{st,miss,rec}}, done}
+function begin(){const ev=schedule();if(!ev.length){toast('レベルの範囲を確認してください');return}const c=ac();const cd=5;const t0=c.currentTime+cd+.2;
+ for(let k=cd;k>=1;k--)tone(k===1?880:660,t0-k,.12,.25,'sine');
+ const rs={};activeRoster().forEach(p=>rs[p.id]={st:'run',miss:0,rec:null});
+ R={ev,t0,idx:0,runners:rs,startC:ev[0].c-1,spoken:-1,done:false,date:new Date().toISOString()};
+ // 合図を少し先まで予約
+ SCHED=0;try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>WL=w).catch(()=>{})}catch(e){}R.timer=setInterval(loop,40);setTimeout(()=>say('よーい'),(cd-1.4)*1000);render()}
+function lapsDone(){if(!R)return 0;const now=AC.currentTime-R.t0;let n=0;while(n<R.ev.length&&R.ev[n].t<=now)n++;return n}// 鳴った合図の数
+let SCHED=0;
+function loop(){if(!R||R.done)return;const c=AC;const now=c.currentTime-R.t0;
+ while(SCHED<R.ev.length&&R.ev[SCHED].t<now+.4){const e=R.ev[SCHED];if(S.beep){lapBeep(R.t0+e.t);const nx=R.ev[SCHED+1];if(nx&&nx.first&&S.mode==='test')levelBeep(R.t0+e.t+.32)}SCHED++}
+ const n=lapsDone();if(n!==R.spoken&&n>0){R.spoken=n;const e=R.ev[n-1];const nx=R.ev[n];setTimeout(()=>say(String(e.c)+(nx&&nx.first&&S.mode==='test'?'、レベル'+nx.L:'')),260);
+  // 黄色の自動解除（つぎの折り返しに間に合った）
+  Object.values(R.runners).forEach(r=>{if(r.st==='warn'&&e.c>=r.miss+2){r.st='run';r.miss=0}});
+  const allOut=Object.keys(R.runners).length&&Object.values(R.runners).every(r=>r.st==='out');if(allOut){finish();return}}
+ if(now>R.ev[R.ev.length-1].t+.5){finish();return}upd()}
+function curC(){// いま記録上の「完了した回数」（タイミングの猶予つき）
+ const n=lapsDone();if(!n)return R.startC;return R.ev[n-1].c}
+function finish(){if(!R)return;R.done=true;clearInterval(R.timer);SCHED=0;try{WL&&WL.release();WL=null}catch(e){}const last=R.ev[Math.min(lapsDone(),R.ev.length)-1];Object.values(R.runners).forEach(r=>{if(r.st!=='out'){r.st='out';r.rec=r.miss?r.miss-1:(last?last.c:R.startC)}});
+ if(S.mode==='test'&&Object.keys(R.runners).length){const date=R.date.slice(0,10);const recs={};Object.entries(R.runners).forEach(([id,r])=>recs[id]=r.rec);S.history.push({date,dist:S.dist,group:S.group,recs});save()}
+ tone(784,AC.currentTime+.05,.4,.25,'sine');say('おわり');render()}
+function stopNow(){if(!R)return;if(!R.done&&Object.keys(R.runners).length){finish()}else{clearInterval(R.timer);R=null;SCHED=0}render()}
+function tapRunner(id){const r=R.runners[id];if(!r||r.st==='out'||R.done)return;const c=curC();const n=lapsDone();const into=n<R.ev.length?(AC.currentTime-R.t0-(n?R.ev[n-1].t:0))/R.ev[n].lapT:1;
+ // 合図の直後に押す想定。missed＝最後に鳴った合図の回（その回に間に合わなかった）
+ const missed=n?R.ev[n-1].c:R.startC+1;
+ if(r.st==='run'){r.st='warn';r.miss=missed}else if(r.st==='warn'){r.st='out';r.rec=Math.max(0,r.miss-1)}
+ navigator.vibrate&&navigator.vibrate(30);renderRunners();const all=Object.values(R.runners).every(x=>x.st==='out');if(all)finish()}
+function quitRunner(id){const r=R.runners[id];if(!r||r.st==='out')return;r.rec=r.st==='warn'?Math.max(0,r.miss-1):curC();r.st='out';renderRunners();if(Object.values(R.runners).every(x=>x.st==='out'))finish()}
+function undoRunner(id){const r=R.runners[id];r.st='run';r.miss=0;r.rec=null;renderRunners()}
+const activeRoster=()=>S.roster.filter(p=>!S.group||p.g===S.group);
+// ===== 表示 =====
+let FULL=false;
+function upd(){if(!R)return;const n=lapsDone();const now=AC.currentTime-R.t0;const e=R.ev[Math.min(n,R.ev.length-1)];const prevT=n?R.ev[n-1].t:0;const c=n?R.ev[n-1].c:R.startC;
+ const big=$('#big');if(!big)return;big.textContent=now<0?Math.ceil(-now):c;$('#lv').textContent=now<0?'スタートまで':`レベル ${e.L}　時速${speedOf(e.L).toFixed(1)}km`;const frac=now<0?0:Math.min(1,(now-prevT)/e.lapT);const ring=$('#ringp');if(ring){const L=2*Math.PI*96;ring.setAttribute('stroke-dasharray',`${L*frac} ${L}`)}
+ const left=$('#left');if(left)left.textContent=now<0?'':`つぎの合図まで ${(Math.max(0,e.t-now)).toFixed(1)}秒`;const el=$('#el');if(el)el.textContent=now<0?'':`${Math.floor(now/60)}分${pad2(Math.floor(now%60))}秒`;
+ const lvEnd=$('#lvend');if(lvEnd&&S.mode==='test'){let k=n;while(k<R.ev.length&&!R.ev[k].first)k++;lvEnd.textContent=k<R.ev.length?`あと${R.ev[k].c-1-c}回でレベル${R.ev[k].L}`:'さいごのレベル'}}
+function runnerHTML(){if(!R)return '';const ids=Object.keys(R.runners);if(!ids.length)return '<p class="small muted">名簿を登録すると、ここで一人ずつ記録できます（「名簿」タブ）。</p>';const left=ids.filter(i=>R.runners[i].st!=='out').length;
+ return `<div class="row"><b>走っている人 ${left} / ${ids.length}</b><span class="small muted">　タップ：1回目の遅れ→黄色／もう一度→終了（記録はその直前の回数）。黄色は、つぎに間に合えば自動で白にもどる。✕＝やめた。</span></div><div class="runners" style="margin-top:6px">${ids.map(id=>{const p=S.roster.find(x=>x.id===id)||{no:'?',name:''};const r=R.runners[id];return `<div class="rn ${r.st}" data-rn="${id}"><div class="no">${esc(p.no)}</div><div class="nm">${esc(p.name)}</div>${r.st==='out'?`<div class="rec">${r.rec}回</div><button class="x" data-undo="${id}">もどす</button>`:`<button class="x" data-quit="${id}">✕</button>`}${r.st==='warn'?`<div class="small">${r.miss}回目に遅れ</div>`:''}</div>`}).join('')}</div>`}
+function renderRunners(){const b=$('#runners');if(b)b.innerHTML=runnerHTML()}
+function vRun(){if(R&&!R.done){$('#main').innerHTML=`<div class="${FULL?'full':''}"><div class="card"><div class="row"><span class="badge">${S.mode==='test'?S.dist+'mシャトルラン':'練習（レベル'+S.fixL+'固定）'}</span><span id="el" class="small"></span><span class="sep"></span><button class="btn ghost" data-act="full">${FULL?'ふつうの表示':'⛶ 大きく表示'}</button><button class="btn warn" data-act="stop">■ 終了</button></div>
+  <div class="row" style="justify-content:center;gap:30px;align-items:center;margin-top:6px"><div class="ring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="none" stroke="#e2e8f0" stroke-width="14" opacity=".4"/><circle id="ringp" cx="110" cy="110" r="96" fill="none" stroke="#0891b2" stroke-width="14" stroke-linecap="round" transform="rotate(-90 110 110)" stroke-dasharray="0 999"/></svg><div class="in"><div class="big" id="big">5</div><div class="small">回</div></div></div><div><div class="lv" id="lv"></div><div id="left" style="font-size:20px;text-align:center"></div><div id="lvend" class="small" style="text-align:center"></div></div></div></div>
+  <div class="card" id="runners">${runnerHTML()}</div></div>`;upd();return}
+ if(R&&R.done){vResult(R);return}
+ const ev=schedule();const tot=ev.length?ev[ev.length-1].t:0;const grp=[...new Set(S.roster.map(p=>p.g).filter(Boolean))];
+ $('#main').innerHTML=`<div class="two" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px"><div class="card"><h2 style="margin-top:0">設定</h2><div class="seg"><button class="${S.mode==='test'?'on':''}" data-mode="test">テスト（だんだん速く）</button><button class="${S.mode==='fix'?'on':''}" data-mode="fix">練習（同じ速さ）</button></div>
+ ${S.mode==='test'?`<div class="row" style="margin-top:8px"><span>レベル</span><select class="inp" id="startL" style="width:auto">${LAPS.map((_,i)=>`<option ${S.startL==i+1?'selected':''}>${i+1}</option>`).join('')}</select>から<select class="inp" id="endL" style="width:auto">${LAPS.map((_,i)=>`<option ${S.endL==i+1?'selected':''}>${i+1}</option>`).join('')}</select>まで</div>`:`<div class="row" style="margin-top:8px"><span>レベル</span><select class="inp" id="fixL" style="width:auto">${LAPS.map((_,i)=>`<option value="${i+1}" ${S.fixL==i+1?'selected':''}>${i+1}（時速${speedOf(i+1)}km）</option>`).join('')}</select><span>を</span><input class="inp" id="fixMin" type="number" min="1" max="30" value="${S.fixMin}" style="width:70px">分</div>`}
+ <div class="row" style="margin-top:8px"><span>コース</span><div class="seg">${[20,15,10].map(d=>`<button class="${S.dist==d?'on':''}" data-dist="${d}">${d}m</button>`).join('')}</div>${S.dist!==20?'<span class="small" style="color:#b45309">※公式の記録は20mのみ</span>':''}</div>
+ <div class="row" style="margin-top:8px"><label class="ck"><input type="checkbox" id="beep" ${S.beep?'checked':''}> 合図音</label><label class="ck"><input type="checkbox" id="voice" ${S.voice?'checked':''}> 回数の読み上げ</label></div>
+ ${grp.length?`<div class="row" style="margin-top:8px"><span>走る組</span><select class="inp" id="group" style="width:auto"><option value="">全員</option>${grp.map(g=>`<option ${S.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>`:''}
+ <p class="small">${ev.length}回・約${Math.floor(tot/60)}分${pad2(Math.round(tot%60))}秒（最後まで続いた場合）／記録する人 ${activeRoster().length}人</p>
+ <button class="btn main" data-act="begin" style="font-size:22px;padding:14px 30px">▶ スタート（5秒前から）</button><p class="small muted">スピーカーにつないで、音量を大きめに。画面が消えないように設定しておくと安心です。</p></div>
+ <div class="card"><h3 style="margin-top:0">レベル表</h3><table class="res small"><tr><th>レベル</th><th>時速</th><th>1回の秒数（${S.dist}m）</th><th>回数</th><th>累計</th></tr>${(()=>{let cum=0;return LAPS.map((n,i)=>{cum+=n;return `<tr ${i+1>=S.startL&&i+1<=S.endL&&S.mode==='test'?'':'style="opacity:.45"'}><td>${i+1}</td><td>${speedOf(i+1).toFixed(1)}km</td><td>${(S.dist*3.6/speedOf(i+1)).toFixed(2)}秒</td><td>${n}</td><td>${cum}</td></tr>`}).join('')})()}</table></div></div>`}
+function vResult(r){const ids=Object.keys(r.runners);const rows=ids.map(id=>({p:S.roster.find(x=>x.id===id)||{no:'?',name:'',sex:''},rec:r.runners[id].rec})).sort((a,b)=>(+a.p.no||0)-(+b.p.no||0));
+ $('#main').innerHTML=`<div class="card"><h2 style="margin-top:0">結果</h2>${ids.length?resultTable(rows,true):'<p>記録する人はいませんでした。</p>'}<div class="row" style="margin-top:8px"><button class="btn main" data-act="again">つぎの組・もう一度</button><button class="btn ghost" data-act="csvLast">CSV</button><button class="btn ghost" data-act="printLast">印刷</button></div></div>`}
+function tableFor(p){const el=S.table.startsWith('el');return (el?'el':'jh')+(p.sex==='女'?'F':'M')}
+function vo2(n,age){// Léger（1988）の推定式（6〜18歳）
+ let c=0,L=1;for(;L<=21;L++){c+=LAPS[L-1];if(c>=n)break}const sp=speedOf(Math.min(L,21));return 31.025+3.238*sp-3.248*age+0.1536*age*sp}
+function prevOf(id){for(let i=S.history.length-2;i>=0;i--){const h=S.history[i];if(h.recs[id]!=null&&h.dist===20)return h.recs[id]}return null}
+function resultTable(rows,withPrev){return `<table class="res"><tr><th>番号</th><th>名前</th><th>回数</th><th>得点</th><th>推定VO2max<span class="small">（参考）</span></th>${withPrev?'<th>前回</th>':''}</tr>${rows.map(x=>{const t=tableFor(x.p);const pt=S.dist===20&&x.p.sex?pointOf(x.rec,t):null;const pv=withPrev?prevOf(x.p.id):null;return `<tr><td>${esc(x.p.no)}</td><td>${esc(x.p.name)}</td><td><b style="font-size:18px">${x.rec}</b></td><td>${pt!=null?pt+'点':'―'}</td><td>${S.dist===20&&x.p.age?vo2(x.rec,+x.p.age).toFixed(1):'―'}</td>${withPrev?`<td>${pv!=null?pv+'回 '+(x.rec-pv>=0?'<span style="color:#16a34a">+'+(x.rec-pv)+'</span>':'<span style="color:#dc2626">'+(x.rec-pv)+'</span>'):''}</td>`:''}</tr>`}).join('')}</table><p class="small muted">得点は「${PTN[S.table.startsWith('el')?'elM':'jhM'].replace(' 男子','')}」の表（名簿の性別で男女を選択）。推定VO2maxは年齢（名簿）とさいごのレベルの速さから出した目安です。</p>`}
+function vRoster(){$('#main').innerHTML=`<div class="two" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px"><div class="card"><h2 style="margin-top:0">名簿</h2><p class="small">1行に1人：<code>番号,名前,性別(男/女),年齢,組</code>（名前から後ろは省略可）。タブ区切り・Excelからの貼りつけもOK。</p><textarea class="inp w100" id="rost" style="min-height:220px" placeholder="1,青木,男,13,1組目&#10;2,石井,女,13,1組目&#10;3,上田,男,13,2組目">${esc(S.roster.map(p=>[p.no,p.name,p.sex,p.age,p.g].join(',')).join('\n'))}</textarea><div class="row"><button class="btn main" data-act="saveRost">保存</button><button class="btn ghost" data-act="sample">見本を入れる</button></div></div>
+ <div class="card"><h3 style="margin-top:0">得点表の種類</h3><div class="seg"><button class="${S.table.startsWith('jh')?'on':''}" data-tbl="jhM">中学・高校（12〜19歳）</button><button class="${S.table.startsWith('el')?'on':''}" data-tbl="elM">小学生（6〜11歳）</button></div><table class="res small" style="margin-top:8px"><tr><th>得点</th>${S.table.startsWith('el')?'<th>男子</th><th>女子</th>':'<th>男子</th><th>女子</th>'}</tr>${[0,1,2,3,4,5,6,7,8,9].map(i=>{const k=S.table.startsWith('el')?'el':'jh';const m=PT[k+'M'],f=PT[k+'F'];const rng=(a)=>i===0?a[0]+'回以上':i===9?'〜'+(a[8]-1):a[i]+'〜'+(a[i-1]-1);return `<tr><td>${10-i}点</td><td>${rng(m)}</td><td>${rng(f)}</td></tr>`}).join('')}</table></div></div>`}
+function vHist(){const H=S.history;$('#main').innerHTML=`<div class="card"><h2 style="margin-top:0">これまでの記録（20m・テストのみ）</h2>${H.length?`<div style="overflow:auto"><table class="res"><tr><th>番号</th><th>名前</th>${H.map((h,i)=>`<th>${h.date.slice(5)}${h.group?'<br><span class="small">'+esc(h.group)+'</span>':''}${h.dist!==20?'<br><span class="small">'+h.dist+'m</span>':''}<br><button class="btn sm ghost" data-hdel="${i}">消す</button></th>`).join('')}</tr>${S.roster.map(p=>`<tr><td>${esc(p.no)}</td><td>${esc(p.name)}</td>${H.map(h=>`<td>${h.recs[p.id]!=null?h.recs[p.id]:''}</td>`).join('')}</tr>`).join('')}</table></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-act="csvAll">CSVで書き出す</button></div>`:'<p class="muted">まだありません</p>'}</div>
+ <div class="card small"><b>やり方（新体力テストより要約）</b>：①20m間隔の2本の線の一方に立つ　②合図音で走り始め、つぎの合図までに反対の線に達する（足が線をこえるか、ふれる）　③合図が鳴ったら折り返す（鳴る前に線に着いたら、合図を待ってから走る）　④レベルが上がるごとに合図の間隔が短くなる　⑤設定の速さについていけなくなって走るのをやめたとき、または2回続けて合図までに線に達しなかったときに終了　⑥記録は、終了の直前の折り返しの総回数。準備運動を十分に、体調のすぐれない人は走らない。</div>`}
+function render(){$('#tabs').innerHTML=[['run','走る'],['roster','名簿・得点表'],['hist','記録']].map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}">${n}</button>`).join('');({run:vRun,roster:vRoster,hist:vHist})[S.tab]()}
+function lastRows(){return Object.keys(R.runners).map(id=>({p:S.roster.find(x=>x.id===id)||{no:'?',name:''},rec:R.runners[id].rec})).sort((a,b)=>(+a.p.no||0)-(+b.p.no||0))}
+const ACT={begin,stop:stopNow,full(){FULL=!FULL;render()},again(){R=null;FULL=false;render()},
+ csvLast(){const rows=lastRows();download('シャトルラン_'+ymd(new Date())+'.csv','﻿番号,名前,性別,回数,得点\n'+rows.map(x=>[x.p.no,x.p.name,x.p.sex||'',x.rec,x.p.sex&&S.dist===20?pointOf(x.rec,tableFor(x.p)):''].join(',')).join('\n'),'text/csv')},
+ printLast(){printHTML(`<h2>20mシャトルラン 記録　${ymd(new Date())}${S.group?'　'+esc(S.group):''}</h2>${resultTable(lastRows(),false)}`,'A4 portrait','12mm')},
+ csvAll(){const H=S.history;download('シャトルラン_記録.csv','﻿番号,名前,'+H.map(h=>h.date).join(',')+'\n'+S.roster.map(p=>[p.no,p.name,...H.map(h=>h.recs[p.id]??'')].join(',')).join('\n'),'text/csv')},
+ saveRost(){const old=S.roster;S.roster=$('#rost').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const c=l.split(/[,\t、]/).map(x=>x.trim());const prev=old.find(o=>o.no===c[0]&&o.name===(c[1]||''));return {id:prev?prev.id:uid(),no:c[0],name:c[1]||'',sex:/女|F|f/.test(c[2]||'')?'女':/男|M|m/.test(c[2]||'')?'男':'',age:c[3]||'',g:c[4]||''}});save();toast(S.roster.length+'人を保存しました');render()},
+ sample(){$('#rost').value=Array.from({length:12},(_,i)=>`${i+1},生徒${i+1},${i%2?'女':'男'},13,${i<6?'1組目':'2組目'}`).join('\n')}};
+document.addEventListener('click',e=>{const t=e.target;let el;
+ if(el=t.closest('[data-quit]')){e.stopPropagation();quitRunner(el.dataset.quit);return}
+ if(el=t.closest('[data-undo]')){e.stopPropagation();undoRunner(el.dataset.undo);return}
+ if(el=t.closest('[data-rn]')){tapRunner(el.dataset.rn);return}
+ if(el=t.closest('[data-tab]')){if(R&&!R.done){toast('走っている途中です');return}S.tab=el.dataset.tab;save();render();return}
+ if(el=t.closest('[data-mode]')){S.mode=el.dataset.mode;save();render();return}
+ if(el=t.closest('[data-dist]')){S.dist=+el.dataset.dist;save();render();return}
+ if(el=t.closest('[data-tbl]')){S.table=el.dataset.tbl;save();render();return}
+ if(el=t.closest('[data-hdel]')){(async()=>{if(await confirmBox('この日の記録を消しますか？','消す','warn')){S.history.splice(+el.dataset.hdel,1);save();render()}})();return}
+ if(el=t.closest('[data-act]'))ACT[el.dataset.act]?.()});
+document.addEventListener('change',e=>{const t=e.target;const m={startL:()=>{S.startL=+t.value;if(S.endL<S.startL)S.endL=S.startL},endL:()=>{S.endL=+t.value;if(S.endL<S.startL)S.startL=S.endL},fixL:()=>S.fixL=+t.value,fixMin:()=>S.fixMin=Math.max(1,Math.min(30,+t.value||5)),beep:()=>S.beep=t.checked,voice:()=>S.voice=t.checked,group:()=>S.group=t.value};if(m[t.id]){m[t.id]();save();render()}});
+render();registerSW();
+
+/* バックアップ（このアプリのデータだけを書き出し・読みこみ） */
+(function(){const ft=document.querySelector('footer');if(!ft||ft.querySelector('.bk-btn'))return;
+const seg=location.pathname.split('/').filter(s=>s&&!/\.html?$/.test(s));const slug=decodeURIComponent(seg[seg.length-1]||'app');
+const mine=k=>k===slug||k.startsWith(slug+'.')||k.startsWith(slug+'-')||k.startsWith(slug+'_');
+const b=document.createElement('button');b.className='btn sm ghost bk-btn';b.textContent='💾 バックアップ';b.style.marginLeft='6px';ft.appendChild(b);
+b.onclick=async()=>{const keys=Object.keys(localStorage).filter(mine);const r=await dialogOpen('バックアップ',`<p>この端末に保存されている「${esc(document.title.split('｜')[0])}」のデータを、ファイルに書き出したり、書き出したファイルからもどしたりできます。</p><p class="small muted">いま保存されているデータ：${keys.length}件。写真など一部のアプリの画像は入りません。</p>`,[['とじる','ghost',0],['ファイルからもどす','',2],['書き出す','main',1]]);
+ if(r.v===1){const data={};keys.forEach(k=>data[k]=localStorage.getItem(k));const d=new Date();download(`${slug}_バックアップ_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`,JSON.stringify({app:slug,at:d.toISOString(),data}))}
+ if(r.v===2){const f=await pickFile('.json,application/json');if(!f)return;let o;try{o=JSON.parse(f.text)}catch(e){toast('読みこめないファイルです');return}if(!o||!o.data||(o.app&&o.app!==slug)){toast('このアプリのバックアップではありません');return}if(!await confirmBox('いまのデータをバックアップの内容に置きかえます。よろしいですか？','もどす'))return;Object.keys(localStorage).filter(mine).forEach(k=>localStorage.removeItem(k));Object.entries(o.data).forEach(([k,v])=>{if(mine(k))localStorage.setItem(k,v)});location.reload()}}})();
+</script>
+<script>/*ZM ぞえもんのマーク*/(function(){if(document.querySelector('.zm-badge,.zm-foot'))return;const I='data:image/webp;base64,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';const st=document.createElement('style');st.textContent='.zm-badge{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 2px;border:1px solid #e7e5e4;border-radius:999px;background:#fff;color:#57534e;font-size:12px;font-weight:700;white-space:nowrap;line-height:1}.zm-badge img{width:28px;height:28px;border-radius:50%;border:1px solid #d6d3d1;display:block}.zm-foot{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#78716c}.zm-foot img{width:22px;height:22px;border-radius:50%;border:1px solid #d6d3d1;display:block}.zm-badge,.zm-foot a{text-decoration:none!important;cursor:pointer}.zm-badge{color:#57534e!important}.zm-foot a{display:inline-flex;align-items:center;gap:6px;color:inherit!important;padding:6px 8px}.zm-badge:focus-visible,.zm-foot a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}@media print{.zm-badge,.zm-foot{display:none!important}}';document.head.appendChild(st);const h=document.querySelector('header.top');if(h){const b=document.createElement('a');b.className='zm-badge';b.href='https://www.instagram.com/zoemon123/';b.target='_blank';b.rel='noopener noreferrer';b.title='ぞえもんのInstagramをひらく';b.innerHTML='<img src="'+I+'" alt="ぞえもん">ぞえもん';h.appendChild(b)}const f=document.querySelector('footer');if(f){const d=document.createElement('div');d.className='zm-foot';d.innerHTML='<a href="https://www.instagram.com/zoemon123/" target="_blank" rel="noopener noreferrer" title="ぞえもんのInstagramをひらく"><img src="'+I+'" alt=""><span>ぞえもんの先生アプリ　© 2026 zoemon-lab</span></a>';f.appendChild(d)}})();/*/ZM*/</script>
+</body>
+</html>
